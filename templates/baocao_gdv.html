@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo Cáo Thẻ Theo GDV</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2em; background-color: #f4f7f6; }
+        .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 900px; margin: auto; border-top: 5px solid #95212A; }
+        h1, h2 { color: #95212A; text-align: center; }
+        label { font-weight: bold; display: block; margin-top: 1em; }
+        input, select, button { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #007bff; color: white; font-weight: bold; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .result-table th, .result-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .result-table th { background-color: #f2f2f2; }
+        .manual-entry td { background-color: #fffde7; }
+        .manual-entry td[contenteditable="true"] { outline: 1px dashed #ccc; }
+        .delete-row-btn { cursor: pointer; color: red; font-weight: bold; }
+    </style>
+    <script src="{{ url_for('static', filename='xlsx.full.min.js') }}"></script>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">&larr; Quay về trang Tiện ích</a>
+        <h1>Báo cáo Phát hành Thẻ theo Giao Dịch Viên</h1>
+        
+        <label for="fileInput">1. Chọn file số liệu:</label>
+        <input type="file" id="fileInput" />
+
+        <label for="gdvSelect">2. Chọn Giao Dịch Viên:</label>
+        <select id="gdvSelect">
+            <option value="">-- Chọn GDV --</option>
+            {% for user in all_users %}
+                <option value="{{ user }}">{{ user }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="reportDate">3. Chọn ngày phát hành:</label>
+        <input type="date" id="reportDate">
+
+        <h2>Kết quả từ File</h2>
+        <div id="file-results" style="max-height: 200px; overflow: auto;">
+            <p>Chưa có dữ liệu...</p>
+        </div>
+
+        <h2>Thêm thẻ khác chi nhánh (Nhập tay)</h2>
+        <table class="result-table">
+            <thead>
+                <tr><th>Mã KH</th><th>Họ tên</th><th>Số TK</th><th>Loại PH</th><th>Ghi chú</th><th>Xóa</th></tr>
+            </thead>
+            <tbody id="manual-entry-body">
+            </tbody>
+        </table>
+        <button id="addRowBtn" style="width: auto; padding: 5px 10px; margin-top: 10px; background-color: #28a745;">+ Thêm dòng</button>
+        
+        <hr style="margin-top: 30px;">
+        <button id="printButton" style="background-color: #95212A;">4. Xem & In Toàn Bộ Báo Cáo</button>
+    </div>
+
+    <script>
+        let fullDataRows = [];
+
+        document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
+        const fileInput = document.getElementById('fileInput');
+        const gdvSelect = document.getElementById('gdvSelect');
+        const reportDateInput = document.getElementById('reportDate');
+        let filteredFromFile = [];
+
+        function handleFileRead(event) {
+            const file = event.target.files[0];
+            if (!file) { fullDataRows = []; return; }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = e.target.result;
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                fullDataRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
+                displayFilteredData();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        fileInput.addEventListener('change', handleFileRead);
+        gdvSelect.addEventListener('change', displayFilteredData);
+        reportDateInput.addEventListener('change', displayFilteredData);
+
+        function displayFilteredData() {
+            if (fullDataRows.length === 0) return;
+            const selectedGdv = gdvSelect.value;
+            const selectedDateStr = reportDateInput.value;
+            if (!selectedGdv || !selectedDateStr) {
+                document.getElementById('file-results').innerHTML = '<p>Vui lòng chọn GDV và ngày.</p>';
+                filteredFromFile = [];
+                return;
+            }
+
+            const parts = selectedDateStr.split('-');
+            const selectedDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+
+            filteredFromFile = fullDataRows.slice(1).filter(row => {
+                if (!row || row.length === 0) return false;
+                const user = row[4];
+                const dateCell = row[2];
+                let rowDate;
+
+                if (dateCell instanceof Date) {
+                    rowDate = new Date(Date.UTC(dateCell.getFullYear(), dateCell.getMonth(), dateCell.getDate()));
+                } else if (typeof dateCell === 'number' && dateCell > 1) {
+                    const excelDate = new Date(Math.round((dateCell - 25569) * 86400 * 1000));
+                    rowDate = new Date(Date.UTC(excelDate.getFullYear(), excelDate.getMonth(), excelDate.getDate()));
+                } else if (typeof dateCell === 'string' && dateCell.includes('/')) {
+                    const dateParts = dateCell.split('/');
+                    if (dateParts.length === 3) {
+                        const day = parseInt(dateParts[0], 10);
+                        const month = parseInt(dateParts[1], 10) - 1;
+                        const year = parseInt(dateParts[2], 10);
+                        rowDate = new Date(Date.UTC(year, month, day));
+                    } else { return false; }
+                } else { return false; }
+                
+                if (isNaN(rowDate.getTime())) return false;
+                return user === selectedGdv && rowDate.getTime() === selectedDate.getTime();
+            });
+
+            const resultsDiv = document.getElementById('file-results');
+            if (filteredFromFile.length === 0) {
+                resultsDiv.innerHTML = '<p>Không tìm thấy dữ liệu cho GDV và ngày đã chọn.</p>';
+                return;
+            }
+            
+            let tableHtml = '<table class="result-table"><thead><tr><th>Họ tên (A)</th><th>Số TK (B)</th><th>Mã KH (L)</th><th>Loại PH (O)</th></tr></thead><tbody>';
+            filteredFromFile.forEach(row => {
+                tableHtml += `<tr><td>${row[0] || ''}</td><td>${row[1] || ''}</td><td>${row[11] || ''}</td><td>${row[14] || ''}</td></tr>`;
+            });
+            tableHtml += '</tbody></table>';
+            resultsDiv.innerHTML = tableHtml;
+        }
+
+        document.getElementById('addRowBtn').addEventListener('click', () => {
+            const tbody = document.getElementById('manual-entry-body');
+            const newRow = tbody.insertRow();
+            newRow.className = 'manual-entry';
+            newRow.innerHTML = `
+                <td contenteditable="true"></td><td contenteditable="true"></td>
+                <td contenteditable="true"></td><td contenteditable="true"></td>
+                <td contenteditable="true">Thẻ khác CN</td>
+                <td><span class="delete-row-btn" onclick="this.parentElement.parentElement.remove()">X</span></td>
+            `;
+        });
+
+        // === PHẦN CẬP NHẬT: LOGIC TẠO BÁO CÁO VÀ COPY ===
+        document.getElementById('printButton').addEventListener('click', function() {
+            const fileData = filteredFromFile.map(row => ({
+                custno: row[11], custnm: row[0], acctseq: row[1],
+                isutycd: row[14], ghichu: ''
+            }));
+            const manualData = Array.from(document.querySelectorAll('#manual-entry-body tr')).map(tr => ({
+                custno: tr.cells[0].textContent, custnm: tr.cells[1].textContent, acctseq: tr.cells[2].textContent,
+                isutycd: tr.cells[3].textContent, ghichu: tr.cells[4].textContent
+            }));
+            const finalData = [...fileData, ...manualData];
+
+            if (finalData.length === 0) { alert("Không có dữ liệu để in."); return; }
+
+            // --- 1. Chuẩn bị nội dung HTML để in ---
+            let reportBodyHtml = '';
+            finalData.forEach((item, index) => {
+                reportBodyHtml += `
+                    <tr>
+                        <td style="text-align: center;">${index + 1}</td>
+                        <td>${item.custno}</td><td>${item.custnm}</td>
+                        <td>${item.acctseq}</td><td>${item.isutycd}</td>
+                        <td>${item.ghichu}</td>
+                    </tr>
+                `;
+            });
+            
+            // --- 2. Chuẩn bị nội dung TEXT để copy ---
+            const headers = ["STT", "Mã khách hàng", "Họ tên", "Số tài khoản", "Loại phát hành", "Ghi chú"];
+            let textToCopy = headers.join('\t') + '\n';
+            finalData.forEach((item, index) => {
+                // Đảm bảo Số tài khoản là chuỗi đầy đủ, không phải số khoa học
+                let acctseq_str = item.acctseq;
+                if (typeof acctseq_str === 'number') {
+                    acctseq_str = acctseq_str.toFixed(0);
+                }
+                const rowArray = [
+                    index + 1, item.custno, item.custnm,
+                    String(acctseq_str), item.isutycd, item.ghichu
+                ];
+                textToCopy += rowArray.join('\t') + '\n';
+            });
+
+            // --- 3. Tạo trang in hoàn chỉnh ---
+            const printDate = new Date(reportDateInput.value).toLocaleDateString('vi-VN');
+            const printHtml = `
+                <html><head><title>Danh sách phát hành thẻ ngày ${printDate}</title>
+                <style>
+                    body { font-family: 'Times New Roman', Times, serif; margin: 1cm; font-size: 12pt; }
+                    .controls { text-align: center; margin-bottom: 20px; }
+                    .controls button { display: inline-block; width: auto; padding: 10px 20px; margin: 0 10px; font-size: 14pt; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+                    .controls button.copy-btn { background-color: #28a745; }
+                    h2, h3 { text-align: center; margin: 5px 0; }
+                    table { width: 100%; border-collapse: collapse; }
+                    th, td { border: 1px solid black; padding: 6px; }
+                    th { font-weight: bold; text-align: center; }
+                    .signature-container { display: flex; justify-content: space-around; margin-top: 50px; page-break-inside: avoid; }
+                    .signature-box { text-align: center; }
+                    .signature-box .signer-title { font-weight: bold; margin-bottom: 70px; }
+                    .signature-box p { margin: 5px 0; }
+                    .header-container { display: flex; justify-content: space-between; }
+                        .header-left, .header-right { 
+                            text-align: center; 
+                            width: 50%; /* Giảm từ 45% xuống 40% */
+                        }
+                        .header-left p, .header-right p { margin: 0; padding: 1px 0; }
+                        .header-right p:first-child { font-weight: bold; }
+                    @media print { .no-print { display: none; } }
+                </style>
+                </head><body>
+                    <div class="controls no-print">
+                        <button onclick="window.print()">In Báo Cáo</button>
+                    </div>
+                    <div class="header-container">
+                        <div class="header-left">
+                            <p>NGÂN HÀNG NÔNG NGHIỆP</p>
+                            <p>VÀ PHÁT TRIỂN NÔNG THÔN VIỆT NAM</p>
+                            <p><u><strong>CHI NHÁNH GIÁ RAI BẠC LIÊU</u></strong></p>
+                        </div>
+                        <div class="header-right">
+                            <p><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></p>
+                            <p><b><u>Độc lập - Tự do - Hạnh phúc</u><b></p>
+                        </div>
+                    </div>
+                    <h2>DANH SÁCH PHÁT HÀNH THẺ NGÀY ${printDate}</h2>
+                    <h3>Giao dịch viên: ${gdvSelect.value}</h3>
+                    <table>
+                        <thead><tr>
+                            <th style="width:5%">STT</th><th>Mã khách hàng</th><th>Họ tên</th>
+                            <th style="width:15%">Số tài khoản</th><th style="width:15%">Loại phát hành</th><th style="width:15%">Ghi chú</th>
+                        </tr></thead>
+                        <tbody>${reportBodyHtml}</tbody>
+                    </table>
+                    <div class="signature-container">
+                        <div class="signature-box"><p class="signer-title">GIAO DỊCH VIÊN</p></div>
+                        <div class="signature-box"><p class="signer-title">KIỂM SOÁT</p></div>
+                    </div>
+                </body></html>`;
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printHtml);
+            printWindow.document.close();
+            printWindow.focus();
+        });
+    </script>
+</body>
+</html>

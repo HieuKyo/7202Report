@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo Cáo Lãi Tồn Đọng</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2em; background-color: #f4f7f6; color: #333; }
+        .container { background-color: #fff; padding: 20px 30px 30px 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 800px; margin: auto; border-top: 5px solid #95212A; }
+        h1 { color: #95212A; text-align: center; font-size: 1.8em; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 1.5em; color: #444; }
+        input[type="file"] { display: block; width: 98%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button { display: block; width: 100%; padding: 12px; margin-top: 25px; border: none; border-radius: 4px; background-color: #95212A; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:hover:not(:disabled) { background-color: #7d1c23; }
+        button:disabled { background-color: #cccccc; cursor: not-allowed; }
+        .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+        .file-input-group { margin-bottom: 1em; padding: 1em; border: 1px solid #eee; border-radius: 4px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">&larr; Quay về trang chủ</a>
+        <h1>Báo cáo So sánh Lãi Tồn Đọng</h1>
+        
+        <form id="report-form">
+            <div class="file-input-group">
+                <label for="current_file">1. File Kỳ Báo Cáo (Kỳ hiện tại):</label>
+                <input type="file" name="current_file" required />
+            </div>
+
+            <div class="file-input-group">
+                <label for="comparison_file">2. File Kỳ So Sánh (Kỳ trước hoặc cuối năm):</label>
+                <input type="file" name="comparison_file" required>
+            </div>
+            
+            <button type="submit">Tạo Báo Cáo</button>
+        </form>
+    </div>
+
+    <script>
+        const reportForm = document.getElementById('report-form');
+        const submitButton = reportForm.querySelector('button');
+
+        reportForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const formData = new FormData(reportForm);
+            
+            submitButton.textContent = 'Đang xử lý...';
+            submitButton.disabled = true;
+
+            fetch('/process-lai-tondong-v2', { // Sử dụng đường dẫn xử lý mới
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => { throw new Error(text) });
+                }
+                const disposition = response.headers.get('Content-Disposition');
+                const filename = disposition ? disposition.split(/;(.+)/)[1].split(/=(.+)/)[1].replace(/"/g, '') : 'report.xlsx';
+                return Promise.all([response.blob(), filename]);
+            })
+            .then(([blob, filename]) => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                alert('Tạo báo cáo thành công! File đã được tải xuống.');
+            })
+            .catch(error => {
+                console.error('Lỗi:', error);
+                alert('Đã có lỗi xảy ra: ' + error.message);
+            })
+            .finally(() => {
+                submitButton.textContent = 'Tạo Báo Cáo';
+                submitButton.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>

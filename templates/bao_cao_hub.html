@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách Báo cáo</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2em; background-color: #f4f7f6; color: #333; }
+        .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 900px; margin: auto; border-top: 5px solid #95212A; }
+        .logo-container { text-align: center; margin-bottom: 20px; }
+        h1 { color: #95212A; text-align: center; font-size: 2em; margin-bottom: 30px; }
+        .report-grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: flex-start; }
+        .report-card { border: 1px solid #ddd; border-radius: 8px; padding: 20px; width: 250px; text-align: center; text-decoration: none; color: inherit; transition: transform 0.2s, box-shadow 0.2s; }
+        .report-card:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        .report-card h3 { font-size: 1.2em; margin-top: 0; color: #0056b3; }
+        .report-card p { font-size: 0.9em; color: #666; }
+        .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">&larr; Quay về trang chủ</a>
+        <h1>Danh sách Báo cáo</h1>
+        <div class="report-grid">
+            <a href="/dienluc" class="report-card"><h3>Báo cáo Điện Lực</h3><p>Bảng kê giao dịch phát sinh có theo ngày.</p></a>
+            <a href="/tonquy-atm" class="report-card"><h3>Báo cáo Tồn Quỹ ATM</h3><p>Bảng kê SDBQ tồn quỹ trên từng máy ATM.</p></a>
+            <a href="/lai-tondong" class="report-card"><h3>Báo cáo Lãi Tồn Đọng</h3><p>So sánh và phân tích lãi tồn đọng qua nhiều kỳ.</p></a>
+            <a href="/phathanh-the" class="report-card"><h3>Báo cáo Thẻ theo PGD</h3><p>Tổng hợp danh sách thẻ phát hành theo từng PGD.</p></a>
+        </div>
+    </div>
+</body>
+</html>

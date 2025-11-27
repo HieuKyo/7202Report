@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Nhập liệu Nhận Bì thư</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2em; background-color: #f4f7f6; }
+        .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 800px; margin: auto; border-top: 5px solid #95212A; }
+        h1 { color: #95212A; text-align: center; }
+        label { font-weight: bold; display: block; margin-top: 1em; }
+        input, select, button { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1em; }
+        button { background-color: #28a745; color: white; cursor: pointer; }
+        .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+        #notification { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        #ma_bithu_display {
+            background-color: #e9ecef;
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+            color: #495057;
+        }
+        .date-group { border: 1px solid #eee; padding: 15px; margin-top: 1em; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/tien-ich" class="back-link">&larr; Quay về trang Tiện ích</a>
+        <h1>Nhập thông tin Bì thư Thẻ</h1>
+        
+        <form id="entry-form">
+            <div class="date-group">
+                <label for="ngay_phathanh">Ngày Phát Hành Thẻ (dùng để tạo mã):</label>
+                <input type="date" id="ngay_phathanh" required>
+
+                <label for="loai_bithu">Loại bì thư:</label>
+                <select id="loai_bithu" required>
+                    <option value="">-- Chọn loại --</option>
+                    <option value="ND">ND - Thẻ bình thường</option>
+                    <option value="DB">DB - Thẻ visa</option>
+                    <option value="PHL">PHL - Thẻ khác chi nhánh</option>
+                </select>
+                
+                <label>Mã bì thư (tự động tạo):</label>
+                <div id="ma_bithu_display">Vui lòng chọn ngày phát hành và loại bì thư...</div>
+            </div>
+
+            <div class="date-group">
+                <label for="ngay_nhan">Ngày Nhận Bì Thư (sẽ được lưu lại):</label>
+                <input type="date" id="ngay_nhan" required>
+
+                <label for="nguoi_nhan">Người nhận:</label>
+                <select id="nguoi_nhan" required>
+                    <option value="">-- Chọn người nhận --</option>
+                    {% for user in all_users %}
+                        <option value="{{ user }}">{{ user }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit">Lưu thông tin</button>
+        </form>
+        <div id="notification"></div>
+    </div>
+
+    <script>
+        const ngayPhatHanhInput = document.getElementById('ngay_phathanh');
+        const ngayNhanInput = document.getElementById('ngay_nhan');
+        const loaiBithuSelect = document.getElementById('loai_bithu');
+        const maBithuDisplay = document.getElementById('ma_bithu_display');
+        const form = document.getElementById('entry-form');
+        const notificationDiv = document.getElementById('notification');
+
+        // Gán ngày mặc định
+        const todayStr = new Date().toISOString().split('T')[0];
+        ngayPhatHanhInput.value = todayStr;
+        ngayNhanInput.value = todayStr;
+
+        // Thêm sự kiện để tự động cập nhật mã
+        ngayPhatHanhInput.addEventListener('change', generateEnvelopeCode);
+        loaiBithuSelect.addEventListener('change', generateEnvelopeCode);
+
+        function generateEnvelopeCode() {
+            const dateStr = ngayPhatHanhInput.value; // Lấy từ ngày phát hành
+            const type = loaiBithuSelect.value;
+
+            if (!dateStr || !type) {
+                maBithuDisplay.textContent = "Vui lòng chọn ngày phát hành và loại bì thư...";
+                return;
+            }
+
+            // Timezone UTC được dùng để tránh lỗi sai ngày khi tính toán
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const selectedDate = new Date(Date.UTC(year, month - 1, day));
+            const dayOfWeek = selectedDate.getUTCDay(); // 0=Chủ Nhật, ..., 6=Thứ 7
+
+            const dd = String(selectedDate.getUTCDate()).padStart(2, '0');
+            const mm = String(selectedDate.getUTCMonth() + 1).padStart(2, '0');
+            const yyyy = selectedDate.getUTCFullYear();
+
+            let generatedCode = '';
+
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) { // Ngày thường
+                generatedCode = `${type}${dd}${mm}${yyyy}`;
+            } else { // Cuối tuần
+                const lastWorkingDay = new Date(selectedDate);
+                const daysToSubtract = (dayOfWeek === 0) ? 2 : 1;
+                lastWorkingDay.setUTCDate(selectedDate.getUTCDate() - daysToSubtract);
+                
+                const lastDd = String(lastWorkingDay.getUTCDate()).padStart(2, '0');
+                generatedCode = `${type}${lastDd}${dd}${mm}${yyyy}`;
+            }
+            
+            maBithuDisplay.textContent = generatedCode;
+        }
+
+        // Tự động chạy lần đầu
+        generateEnvelopeCode();
+
+        // Xử lý lưu dữ liệu
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const generatedCode = maBithuDisplay.textContent;
+            if (generatedCode.includes("...")) {
+                alert("Mã bì thư chưa được tạo hợp lệ.");
+                return;
+            }
+
+            const data = {
+                ma_bithu: generatedCode,
+                nguoi_nhan: document.getElementById('nguoi_nhan').value,
+                ngay_nhan: ngayNhanInput.value // Lấy từ ngày nhận
+            };
+
+            fetch('/save-bithu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                notificationDiv.style.display = 'block';
+                notificationDiv.textContent = result.message;
+                if (result.status === 'success') {
+                    notificationDiv.className = 'success';
+                    loaiBithuSelect.value = ''; // Chỉ reset loại bì thư
+                    generateEnvelopeCode(); // Cập nhật lại mã hiển thị
+                } else {
+                    notificationDiv.className = 'error';
+                }
+            })
+            .catch(err => {
+                notificationDiv.style.display = 'block';
+                notificationDiv.className = 'error';
+                notificationDiv.textContent = 'Lỗi kết nối đến máy chủ.';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Báo cáo Nhận Bì thư</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 1em; background-color: #f8f9fa; }
+        .page-container { max-width: 1200px; margin: auto; }
+        h1 { color: #95212A; text-align: center;}
+        .controls, .report-table { background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .search-area { display: flex; gap: 30px; }
+        .filter-form { flex: 1; padding: 15px; border: 1px solid #eee; border-radius: 5px; }
+        .filter-form h4 { margin-top: 0; }
+        .filter-form label { font-weight: bold; }
+        .filter-form input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; margin-top: 5px;}
+        .filter-form button { padding: 8px 15px; border: none; background-color: #007bff; color: white; border-radius: 4px; cursor: pointer; margin-top: 10px; width: auto;}
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #e9ecef; }
+        .back-link { text-decoration: none; color: #007bff; }
+        @media print { 
+            .no-print, .controls { display: none; } 
+            body { background-color: white; margin: 1cm;} 
+            .report-table { box-shadow: none; border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="no-print" style="margin-bottom: 20px;">
+            <a href="/tien-ich" class="back-link">&larr; Quay về trang Tiện ích</a>
+            <button onclick="window.print()" style="float: right;">In Báo Cáo</button>
+        </div>
+
+        <h1>BÁO CÁO TÌNH HÌNH NHẬN BÌ THƯ THẺ</h1>
+
+        <div class="controls no-print">
+            <h3>Tìm kiếm</h3>
+            <div class="search-area">
+                <form class="filter-form" method="GET" action="/baocao-bithu">
+                    <h4>Lọc theo khoảng ngày</h4>
+                    <label for="start_date">Từ ngày:</label>
+                    <input type="date" name="start_date" value="{{ start_date }}">
+                    <label for="end_date" style="margin-top: 10px;">Đến ngày:</label>
+                    <input type="date" name="end_date" value="{{ end_date }}">
+                    <button type="submit">Lọc theo ngày</button>
+                </form>
+                
+                <form class="filter-form" method="GET" action="/baocao-bithu">
+                    <h4>Tìm theo mã bì thư</h4>
+                    <label for="ma_bithu">Mã bì thư:</label>
+                    <input type="text" name="ma_bithu" value="{{ ma_bithu_search }}" placeholder="Nhập một phần mã...">
+                    <button type="submit">Tìm theo mã</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="report-table">
+            <h2>Danh sách chi tiết ({{ records|length }} kết quả)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">STT</th>
+                        <th>Mã bì thư</th>
+                        <th style="width: 15%;">Ngày nhận</th>
+                        <th style="width: 20%;">Người nhận</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if records %}
+                        {% for record in records %}
+                        <tr>
+                            <td style="text-align: center;">{{ loop.index }}</td>
+                            <td>{{ record.ma_bithu }}</td>
+                            <td>{{ record.ngay_nhan | reverse_date }}</td>
+                            <td>{{ record.nguoi_nhan }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center;">Không có dữ liệu hoặc chưa thực hiện tìm kiếm.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

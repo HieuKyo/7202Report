@@ -1,0 +1,38 @@
+{
+  "lai_ton_dong_report": {
+    "template_file": "mau_lai_tondong.xlsx",
+    "allowed_acctcd": [
+      701001,
+      701002,
+      701003
+    ],
+    "template_row_index": 11,
+    "start_row": 11
+  },
+  "phat_hanh_the_report": {
+    "pgd_user_map": {
+      "PGD Phường 1": [
+        "GRALTHUC",
+        "GRATTHAO"
+      ],
+      "PGD Láng Tròn": [
+        "GRANTHAO",
+        "GRASHANH"
+      ],
+      "Hội Sở": [
+        "GRATNNHI",
+        "GRANSINH",
+        "GRATHIEU",
+        "GRACACHI",
+        "Yến Mi"
+      ]
+    }
+  },
+  "chuyen_doi_luong": {
+    "don_vi_chi_tra": {
+      "7202201001629": "Agribank CHI NHANH GIA RAI BAC LIEU",
+      "7202201001419": "UBND xã Tân Phong",
+      "720255667788": "PHÒNG GIÁO DỤC HUYỆN ABC"
+    }
+  }
+}

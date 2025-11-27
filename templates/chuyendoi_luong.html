@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chuyển đổi File Lương</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2em; background-color: #f4f7f6; }
+        .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 800px; margin: auto; border-top: 5px solid #95212A; }
+        h1 { color: #95212A; text-align: center; }
+        label { font-weight: bold; display: block; margin-top: 1em; }
+        input[type="file"], input[type="text"] { display: block; width: 98%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button { display: block; width: 100%; padding: 12px; margin-top: 25px; border: none; border-radius: 4px; background-color: #28a745; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:hover { background-color: #218838; }
+        .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+        #payer_name_display { background-color: #e9ecef; padding: 10px; margin-top: 5px; border-radius: 4px; color: #495057; min-height: 21px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/tien-ich" class="back-link">&larr; Quay về trang Tiện ích</a>
+        <h1>Chuyển đổi File Lương sang CSV</h1>
+        
+        <div id="config-holder" data-donvi-map='{{ don_vi_map | tojson }}' style="display: none;"></div>
+
+        <form action="/process-luong" method="post" enctype="multipart/form-data">
+            <label for="payer_account">1. Nhập Số tài khoản Đơn vị chi trả:</label>
+            <input type="text" id="payer_account" name="payer_account" required />
+            
+            <label>Tên đơn vị (tự động):</label>
+            <div id="payer_name_display"></div>
+
+            <label for="salary_file" style="margin-top: 20px;">2. Chọn file Lương cần chuyển đổi:</label>
+            <input type="file" name="salary_file" accept=".xls, .xlsx" required />
+            
+            <button type="submit">Chuyển đổi & Tải về file .CSV</button>
+        </form>
+    </div>
+    <script>
+        const payerAccountInput = document.getElementById('payer_account');
+        const payerNameDisplay = document.getElementById('payer_name_display');
+        
+        // === THAY ĐỔI 2: Đọc dữ liệu từ thẻ HTML ẩn thay vì đọc trực tiếp ===
+        const configHolder = document.getElementById('config-holder');
+        // Dùng JSON.parse để chuyển chuỗi dữ liệu thành đối tượng JavaScript
+        const configData = JSON.parse(configHolder.dataset.donviMap);
+
+        payerAccountInput.addEventListener('input', function() {
+            const accountNumber = this.value.trim();
+            if (configData && configData[accountNumber]) {
+                payerNameDisplay.textContent = configData[accountNumber];
+                payerNameDisplay.style.color = '#155724'; // Green for found
+            } else {
+                payerNameDisplay.textContent = 'Không tìm thấy đơn vị';
+                payerNameDisplay.style.color = '#721c24'; // Red for not found
+            }
+        });
+    </script>
+</body>
+</html>
